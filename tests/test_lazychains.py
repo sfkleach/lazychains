@@ -253,3 +253,36 @@ def test_lazycall():
         return t.filter( lambda x: x % p != 0 ).lazycall( sieve ).new( p )
     primes = sieve( lazychain( itertools.count(2) ) )
     assert [2,3,5,7,11,13,17,19,23,29,31,37] == list( itertools.islice( primes, 12 ) )
+
+
+def test_slices_match_lists():
+    items = list(range(8))
+    for selection in [slice(1, 2), slice(None), slice(1, 7, 2), slice(10, 12),
+                      slice(-3, None), slice(None, -2), slice(None, None, -1),
+                      slice(6, 1, -2), slice(-2, -7, -2), slice(4, 2),
+                      slice(0, 10**30, 2), slice(10**30, 1, -1)]:
+        result = lazychain(items)[selection]
+        assert isinstance(result, Chain)
+        assert list(result) == items[selection]
+        assert list(lazychain()[selection]) == []
+
+
+def test_slicing_infinite_chain():
+    from itertools import count
+
+    source = lazychain(count())
+    result = source[1::2]
+    assert not source.is_expanded()
+    assert list(source[:10:11]) == [0]
+    assert source.expanded_len() == 1
+    assert list(result[:3]) == [1, 3, 5]
+    assert source.expanded_len() == 6
+    assert list(source[5:0:-2]) == [5, 3, 1]
+    assert source.expanded_len() == 6
+
+
+def test_slice_zero_step():
+    import pytest
+
+    with pytest.raises(ValueError):
+        lazychain([1, 2])[::0]

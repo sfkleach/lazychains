@@ -1,4 +1,6 @@
-from typing import TypeVar, Generic, Tuple, Union, Any
+from typing import TypeVar, Generic, Tuple, Union, Any, overload
+from itertools import count
+from operator import index
 from collections.abc import Iterable, Iterator
 
 T = TypeVar('T')
@@ -271,7 +273,39 @@ class Chain(Generic[T]):
             r = r._back
         return it
 
-    def __getitem__( self, n:int ):
+    def _slice( self, start:int | None, stop:int | None, step:int ) -> Iterator[T]:
+        # Forward slices can stream directly, even on an infinite chain.
+        if (start is None or start >= 0) and (stop is None or stop >= 0):
+            if step > 0:
+                target = start or 0
+                if stop is not None and target >= stop:
+                    return
+                # Put the bound first so zip never reads beyond the slice.
+                positions = count() if stop is None else range(stop)
+                for position, item in zip( positions, self ):
+                    if position == target:
+                        yield item
+                        target += step
+                        if stop is not None and target >= stop:
+                            return
+                return
+            if start is not None:
+                # A bounded reverse slice needs only the prefix through start.
+                if stop is not None and start <= stop:
+                    return
+                prefix = [item for _, item in zip( range(start + 1), self )]
+                yield from prefix[start:stop:step]
+                return
+        # End-relative bounds require a finite source.
+        yield from list( iter(self) )[start:stop:step]
+
+    @overload
+    def __getitem__( self, n:int ) -> T: ...
+
+    @overload
+    def __getitem__( self, n:slice ) -> 'Chain[T]': ...
+
+    def __getitem__( self, n:int | slice ):
         """
         Returns the k-th item in the Chain, provided that the Chain is longer
         than k. Note that this will traverse k nodes before returning an answer
@@ -282,7 +316,17 @@ class Chain(Generic[T]):
         from the end. Because this involves calculating the length of the chain,
         it is inherently slow and obviously unsafe on infinite or extremely long
         chains.
+
+        Slices return a lazy chain. Negative bounds and reverse slices with
+        no start require a finite chain when the result is consumed.
         """
+        if isinstance( n, slice ):
+            step = 1 if n.step is None else index( n.step )
+            if step == 0:
+                raise ValueError("slice step cannot be zero")
+            start = None if n.start is None else index( n.start )
+            stop = None if n.stop is None else index( n.stop )
+            return lazychain( self._slice( start, stop, step ) )
         if n >= 0:
             c = self
             k = n

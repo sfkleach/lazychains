@@ -97,6 +97,28 @@ same for arrays. And in the next section you will several examples where chains
 can be a better choice.
 
 
+Slicing
+-------
+
+A slice returns a new lazy chain. For example, you can take every other item
+from an infinite chain without expanding the rest of it.
+
+.. code:: python
+
+   from itertools import count
+   from lazychains import lazychain
+
+   numbers = lazychain(count())
+   odds = numbers[1::2]
+   assert list(odds[:3]) == [1, 3, 5]
+   assert list(numbers[5:0:-2]) == [5, 3, 1]
+
+A reverse slice with an explicit non-negative start and no negative bounds
+buffers just the prefix up to that start. Negative bounds such as ``c[-3:]``
+and reverse slices without a start such as ``c[::-1]`` need the end of the
+chain. Only consume those slices on finite chains.
+
+
 Working with Large Chains
 -------------------------
 
