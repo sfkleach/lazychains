@@ -183,10 +183,12 @@ class Chain(Generic[T]):
         Returns an iterator over all the items in the chain. This will 
         gradually expand the underlying chain.
         """
-        _chain = self
-        while _chain:
-            yield _chain._front
-            _chain = _chain._back
+        # Rebind self, rather than walking with a separate variable, so that this
+        # generator does not keep the start of the chain (and so every item) alive.
+        while self:
+            item = self._front
+            self = self._back
+            yield item
 
     def __len__( self ) -> int:
         """
@@ -273,7 +275,11 @@ class Chain(Generic[T]):
             r = r._back
         return it
 
-    def _slice( self, start:int | None, stop:int | None, step:int ) -> Iterator[T]:
+    @staticmethod
+    def _slice( items:Iterator[T], start:int | None, stop:int | None, step:int ) -> Iterator[T]:
+        # This takes an iterator, rather than the chain itself, so that it does not
+        # keep the start of the chain (and so every item) alive. See also __iter__.
+        #
         # Forward slices can stream directly, even on an infinite chain.
         if (start is None or start >= 0) and (stop is None or stop >= 0):
             if step > 0:
@@ -282,7 +288,7 @@ class Chain(Generic[T]):
                     return
                 # Put the bound first so zip never reads beyond the slice.
                 positions = count() if stop is None else range(stop)
-                for position, item in zip( positions, self ):
+                for position, item in zip( positions, items ):
                     if position == target:
                         yield item
                         target += step
@@ -293,11 +299,11 @@ class Chain(Generic[T]):
                 # A bounded reverse slice needs only the prefix through start.
                 if stop is not None and start <= stop:
                     return
-                prefix = [item for _, item in zip( range(start + 1), self )]
+                prefix = [item for _, item in zip( range(start + 1), items )]
                 yield from prefix[start:stop:step]
                 return
         # End-relative bounds require a finite source.
-        yield from list( iter(self) )[start:stop:step]
+        yield from list( items )[start:stop:step]
 
     @overload
     def __getitem__( self, n:int ) -> T: ...
@@ -326,7 +332,7 @@ class Chain(Generic[T]):
                 raise ValueError("slice step cannot be zero")
             start = None if n.start is None else index( n.start )
             stop = None if n.stop is None else index( n.stop )
-            return lazychain( self._slice( start, stop, step ) )
+            return lazychain( self._slice( iter(self), start, stop, step ) )
         if n >= 0:
             c = self
             k = n
