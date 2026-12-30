@@ -9,11 +9,11 @@ set dotenv-load
 
 # Builds the documentation
 docs:
-	cd docs && uv run make html
+	cd docs && uv run --group docs make html
 
 # Cleans the docs directory and dist/
 clean:
-	cd docs && uv run make clean
+	cd docs && uv run --group docs make clean
 	rm -rf dist
 
 # ATM I do not intend for updates of the PyPI archive to be run automagically.

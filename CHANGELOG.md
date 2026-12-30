@@ -11,6 +11,13 @@ Following the style in https://keepachangelog.com/en/1.0.0/
   and reverse slices without a start, need a finite chain. Thanks to
   @littleghoul for this contribution.
 
+### Changed
+
+- Updated development dependencies following vulnerability alerts. The package
+  itself has no dependencies, so its users are not affected.
+- Building the documentation now requires Python 3.13. The package itself still
+  supports Python 3.12.
+
 ### Fixed
 
 - Iterating over a chain no longer keeps the items already passed alive. In
