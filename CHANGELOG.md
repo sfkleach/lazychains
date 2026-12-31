@@ -2,7 +2,7 @@
 
 Following the style in https://keepachangelog.com/en/1.0.0/
 
-## [0.3.2] Lazy slicing and prompt release of memory, 2026-12-30
+## [0.3.2] Lazy slicing and prompt release of memory, 2026-12-31
 
 ### Added
 
