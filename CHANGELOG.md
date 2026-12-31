@@ -2,6 +2,30 @@
 
 Following the style in https://keepachangelog.com/en/1.0.0/
 
+## [0.3.2] Lazy slicing and prompt release of memory, 2026-12-30
+
+### Added
+
+- Chains can now be sliced, e.g. `c[1:2]` or `c[::2]`. A slice is itself a lazy
+  chain, so forward slices work on infinite chains. Slices with negative bounds,
+  and reverse slices without a start, need a finite chain. Thanks to
+  @littleghoul for this contribution.
+
+### Changed
+
+- Updated development dependencies following vulnerability alerts. The package
+  itself has no dependencies, so its users are not affected.
+- Building the documentation now requires Python 3.13. The package itself still
+  supports Python 3.12.
+
+### Fixed
+
+- Iterating over a chain no longer keeps the items already passed alive. In
+  particular, walking along the result of `map`, `filter` or `zip` now allows
+  the store to be reclaimed promptly.
+- Corrected the maze-solving example in the documentation, which could return a
+  path that included moves from other branches of the search.
+
 ## [0.3.1] Switch to trusted publication, 2026-05-30
 
 ### Added

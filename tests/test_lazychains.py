@@ -286,3 +286,40 @@ def test_slice_zero_step():
 
     with pytest.raises(ValueError):
         lazychain([1, 2])[::0]
+
+
+def test_walking_derived_chains_releases_source():
+    """
+    Walking along a chain that was derived from another chain must not keep the
+    items that have already been passed alive.
+    """
+    import gc
+    import weakref
+
+    class Item:
+        pass
+
+    derivations = {
+        'slice from start': lambda c: c[1:],
+        'slice with step': lambda c: c[::2],
+        'slice with stop': lambda c: c[1:900],
+        'map': lambda c: c.map( lambda x: x ),
+        'filter': lambda c: c.filter( lambda x: True ),
+        'zip': lambda c: c.zip( range(1000) ),
+    }
+    for name, derive in derivations.items():
+        refs = []
+
+        def items():
+            for _ in range(1000):
+                item = Item()
+                refs.append( weakref.ref( item ) )
+                yield item
+
+        c = derive( lazychain( items() ) )
+        for _ in range(100):
+            c = c.tail()
+        gc.collect()
+        assert len(refs) >= 100, name
+        # Allow a little slack for items held by the iterators in progress.
+        assert sum( r() is not None for r in refs ) <= 5, name

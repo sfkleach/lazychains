@@ -287,60 +287,21 @@ have a maze that we are trying to solve. In this example we represent the
 maze by a function *maze* that, given a location and a move (L, R, U or D), 
 returns the new location - or None if the move is unsuccessful.
 
-In this case, we use a chain to keep track of all the previous locations that
-we have visited. Adding a location onto the start of trail gives you a new
-trail very cheaply. 
+In this case, we use a chain to keep track of the moves we have made so far.
+Adding a move onto the start of a trail gives you a new trail very cheaply. And
+because the old trail is unaffected, every branch of the search can extend it
+independently.
 
-.. code:: python
+.. literalinclude:: maze.py
+   :language: python
 
-   from lazychains import chain
-   from collections import deque
-
-   def solve( maze, initial_location, target_location ):
-      """This is a simple algorithm for example purposes only."""
-      paths = deque( [ (initial_location, chain() ) ] )
-      done = set( initial_location )
-      while paths:
-         ( loc, moves ) = paths.pop()
-         for move in "LRUD":
-               loc1 = maze( loc, move )
-               if loc1 is not None and loc1 not in done:
-                  done.add(loc1)
-                  moves = moves.new( move )      # Extend the chain of moves
-                  if loc1 == target_location:
-                     yield moves                 # Found a solution
-                  else:
-                     paths.appendleft( ( loc1, moves ) )
-
-   MAZE = [
-      "###########",
-      "##       ##",
-      "## ##### ##",
-      "## ##X## ##",
-      "## ##    ##",
-      "## ########"
-   ]
-
-   INITIAL = (5, 2)
-   FINAL = (3, 5)
-   MOVES = { "L": (0, -1), "R": (0, 1), "D": (1, 0), "U": (-1, 0) }
-
-   def simple_maze(loc, move):
-      (row, col) = loc
-      try:
-         (rx, cx) = MOVES[move]
-         if MAZE[ row ][ col ] == "#":
-               return None
-         return (row + rx, col + cx)
-      except IndexError:
-         return None
-
-And this is it working:
+And this is it working. Each move is added to the front of the chain, so the
+most recent move comes first and the solution is read from right to left:
 
 .. code:: python
 
    % python3 -i maze.py 
-   >>> next(solve(simple_maze, INITIAL, FINAL))
+   >>> solve(simple_maze, INITIAL, FINAL)
    chain(['U','L','L','L','D','D','D','R','R','R','R','R','R','U','U','U','U'])
    >>> 
 
