@@ -12,9 +12,6 @@ Lazychains - dynamically populated singly linked lists
 
    lazychains
 
-.. image:: https://dl.circleci.com/status-badge/img/gh/sfkleach/lazychains/tree/main.svg?style=svg
-        :target: https://dl.circleci.com/status-badge/redirect/gh/sfkleach/lazychains/tree/main
-
 .. image:: https://readthedocs.org/projects/lazychains/badge/?version=latest
     :target: https://lazychains.readthedocs.io/en/latest/?badge=latest
     :alt: Documentation Status
